@@ -417,7 +417,7 @@ svg.pic{filter:none!important}   /* ChatGPT 畫的圖本身就有筆觸，不再
 'use strict';
 /* ───────── 基本資料 ───────── */
 const $ = s => document.querySelector(s);
-const APP_VER = '11/24 新畫風版';
+const APP_VER = '11/30 72款圖片版';
 const CREAM = '#fdf6e6';
 const INK = {red:'#e0694a', yellow:'#e2a83a', blue:'#5b8fc4', green:'#72a24e'};
 const TYPE_ORDER = ['red','yellow','blue','green'];
@@ -821,7 +821,8 @@ const PLACE_ICON = {
 };
 // 衣架：掛鉤＋橫桿
 function hanger(){ return `<path d="M20 5 V2 Q20 -2 23 -2 Q26 -2 26 1" ${dL(DK, 1.6)}/><path d="M20 5 L8 11 H32Z" ${dL('#a8763a', 1.8)}/>`; }
-const decorName = (d, t) => d ? (DECOR_V[d] && DECOR_V[d][t] ? DECOR_V[d][t].n : DECOR[d].name) : '';
+const ART_NAMES = window.ART_NAMES || {};   // 圖檔上飾品的名稱（匯入72款.py 產生），優先使用
+const decorName = (d, t) => d ? (ART_NAMES[t + '-' + d] || (DECOR_V[d] && DECOR_V[d][t] ? DECOR_V[d][t].n : DECOR[d].name)) : '';
 function decorArt(k, type){ const v = DECOR_V[k] && (DECOR_V[k][type] || DECOR_V[k][DECOR[k].type]); return v ? v.a() : ''; }
 const decorBox = k => k === 'helmet' ? '-2 -6 56 44' : k === 'postbox' ? '-2 -4 50 40' : '-4 -7 48 49';
 /* 飾品外圍的米色描邊（halo），以及圖鑑未取得時的剪影 */
