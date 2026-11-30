@@ -417,7 +417,7 @@ svg.pic{filter:none!important}   /* ChatGPT 畫的圖本身就有筆觸，不再
 'use strict';
 /* ───────── 基本資料 ───────── */
 const $ = s => document.querySelector(s);
-const APP_VER = '11/30 72款圖片版';
+const APP_VER = '11/30 圖集版';
 const CREAM = '#fdf6e6';
 const INK = {red:'#e0694a', yellow:'#e2a83a', blue:'#5b8fc4', green:'#72a24e'};
 const TYPE_ORDER = ['red','yellow','blue','green'];
@@ -1061,13 +1061,33 @@ function faceArt(type, c){
   }[type];
   return eye(58, 88) + eye(82, 88) + cheeks + mouth;
 }
-/* ChatGPT 畫的圖：art/list.js 列出已經有的圖（由 匯入圖片.py 產生），有圖就用圖，沒有就用下面的手繪 SVG */
-const ART = new Set(window.ART_LIST || []), ART_V = window.ART_VER || 1;
+/* 72 款圖：全部拼在 art/sprites.webp 一張大圖裡（由 匯入72款.py 產生），依 ART_LIST 的順序排；
+   有圖就從大圖切出那一格來顯示，沒有就用下面的手繪 SVG */
+const ART_ORDER = window.ART_LIST || [], ART = new Set(ART_ORDER), ART_V = window.ART_VER || 1;
+const SHEET = window.ART_SHEET || {cols:9, rows:8, size:320};
 const artKey = sp => sp && sp.decor && ART.has(sp.type + '-' + sp.decor) ? sp.type + '-' + sp.decor : null;
-const artUrl = k => `art/${k}.webp?v=${ART_V}`;
+const SHEET_URL = `art/sprites.webp?v=${ART_V}`;
+const ART_INLINE = {};   // 做明信片時暫時放切好的單張圖（data URL）
+function artImg(k, ink){
+  const f = ink ? ' filter="url(#sil)"' : '';
+  if(ART_INLINE[k]) return `<image href="${ART_INLINE[k]}" x="30" y="20" width="116" height="116"${f}/>`;
+  // 整張大圖縮放、移到這一格對準 (30,20) 116×116 的框，再用 clipPath 只露出這一格
+  const i = ART_ORDER.indexOf(k), col = i % SHEET.cols, row = Math.floor(i / SHEET.cols);
+  return `<defs><clipPath id="artclip"><rect x="30" y="20" width="116" height="116"/></clipPath></defs>` +
+    `<g clip-path="url(#artclip)"${f}><image href="${SHEET_URL}" x="${30 - col * 116}" y="${20 - row * 116}" width="${SHEET.cols * 116}" height="${SHEET.rows * 116}"/></g>`;
+}
+// 從大圖切出一隻，變成可以內嵌的 data URL（畫明信片用）
+let sheetImg = null;
+async function artTile(k){
+  if(!sheetImg) sheetImg = await loadImg(SHEET_URL);
+  const i = ART_ORDER.indexOf(k), s = SHEET.size, c = document.createElement('canvas');
+  c.width = c.height = s;
+  c.getContext('2d').drawImage(sheetImg, (i % SHEET.cols) * s, Math.floor(i / SHEET.cols) * s, s, s, 0, 0, s, s);
+  return c.toDataURL('image/png');
+}
 function sproutArt(sp, ink, paper){
   const k = artKey(sp);
-  if(k) return `<image href="${artUrl(k)}" x="30" y="4" width="116" height="132" preserveAspectRatio="xMidYMax meet"${ink ? ' filter="url(#sil)"' : ''}/>`;
+  if(k) return artImg(k, ink);
   const sil = !!ink, I = ink || INK[sp.type], P = paper || CREAM;
   const c = {I, P, sil, O: sil ? I : ART_STYLE === 3 ? OUTLINE3[sp.type] : '#4b3a2f', D: sil ? I : SHADE[sp.type].d, L: sil ? I : SHADE[sp.type].l};
   const ol = `stroke="${c.O}" stroke-width="2.6" stroke-linejoin="round"`;
@@ -2257,14 +2277,11 @@ async function makePostcard(file, place){
   x.strokeStyle = '#4b3a2f'; x.lineWidth = 3; x.strokeRect(px, py, pw, ph);
   // 郵票：最新的菜籽仔
   const sp = S.sprouts.length ? S.sprouts[S.sprouts.length-1] : {type:'green', decor:'banyan', name:'菜籽仔'};
-  let svg = stampSVG(sp, CREAM, {label:sp.name}).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="340" ');
-  // 畫成圖片時 SVG 讀不到外部檔案，要先把菜籽仔的圖轉成內嵌資料
+  // 畫成圖片時 SVG 讀不到外部檔案，要先從大圖切出這隻菜籽仔、轉成內嵌資料
   const k = artKey(sp);
-  if(k) try {
-    const b = await (await fetch(artUrl(k))).blob();
-    const d = await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); });
-    svg = svg.split(artUrl(k)).join(d);
-  } catch(e){}
+  if(k) try { ART_INLINE[k] = await artTile(k); } catch(e){}
+  let svg = stampSVG(sp, CREAM, {label:sp.name}).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="340" ');
+  if(k) delete ART_INLINE[k];
   const stamp = await loadImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg));
   x.save(); x.translate(px+pw-250, py+40); x.rotate(.04); x.fillStyle = CREAM; x.fillRect(-6,-6,212,238); x.drawImage(stamp, 0, 0, 200, 227); x.restore();
   // 郵戳
