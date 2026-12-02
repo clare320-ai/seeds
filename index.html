@@ -412,12 +412,12 @@ svg.pic{filter:none!important}   /* ChatGPT 畫的圖本身就有筆觸，不再
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="places-hsinchu.js"></script>
 <script src="places-taichung.js"></script>
-<script src="art/list.js"></script>
+<script src="sprouts.js"></script>
 <script>
 'use strict';
 /* ───────── 基本資料 ───────── */
 const $ = s => document.querySelector(s);
-const APP_VER = '11/30 圖集版';
+const APP_VER = '12/2 芽仔圖修正版';
 const CREAM = '#fdf6e6';
 const INK = {red:'#e0694a', yellow:'#e2a83a', blue:'#5b8fc4', green:'#72a24e'};
 const TYPE_ORDER = ['red','yellow','blue','green'];
@@ -1066,7 +1066,10 @@ function faceArt(type, c){
 const ART_ORDER = window.ART_LIST || [], ART = new Set(ART_ORDER), ART_V = window.ART_VER || 1;
 const SHEET = window.ART_SHEET || {cols:9, rows:8, size:320};
 const artKey = sp => sp && sp.decor && ART.has(sp.type + '-' + sp.decor) ? sp.type + '-' + sp.decor : null;
-const SHEET_URL = `art/sprites.webp?v=${ART_V}`;
+const SHEET_URL = `sprouts.webp?v=${ART_V}`;
+// 檢查芽仔圖有沒有載入成功（設定頁會顯示）
+let ART_OK = ART_ORDER.length ? null : false;
+if(ART_ORDER.length){ const t = new Image(); t.onload = () => { ART_OK = true; }; t.onerror = () => { ART_OK = false; }; t.src = SHEET_URL; }
 const ART_INLINE = {};   // 做明信片時暫時放切好的單張圖（data URL）
 function artImg(k, ink){
   const f = ink ? ' filter="url(#sil)"' : '';
@@ -1179,7 +1182,10 @@ function closeModal(){ $('#modalRoot').innerHTML = ''; }
 
 /* ───────── 音效（Web Audio 即時合成，不用下載音檔） ───────── */
 let AC = null;
+// 網址加 ?mute 就完全不發出聲音（開發測試用）
+const MUTE = /[?&]mute\b/.test(location.search);
 function sfxUnlock(){
+  if(MUTE) return;
   try {
     if(!AC){ const C = window.AudioContext || window.webkitAudioContext; if(!C) return; AC = new C(); }
     if(AC.state === 'suspended') AC.resume();
@@ -2128,7 +2134,8 @@ function dragSeed(el){
 }
 /* 設定（地圖右上角的齒輪） */
 function renderSettings(){
-  let h = `<h2>設定</h2><p class="hint">目前版本：${APP_VER}</p>`;
+  const artMsg = !ART_ORDER.length ? '⚠ 找不到 sprouts.js，芽仔用手繪版顯示' : ART_OK === false ? '⚠ 找不到 sprouts.webp，芽仔圖顯示不出來' : ART_OK ? `芽仔圖 ${ART_ORDER.length} 款已載入` : '芽仔圖載入中…';
+  let h = `<h2>設定</h2><p class="hint">目前版本：${APP_VER}<br>${artMsg}</p>`;
   h += `<h3>聲音</h3><div class="row"><button class="btn" id="sndBtn">音效：${S.sound === false ? '關' : '開'}</button><button class="btn" id="bgmBtn">音樂：${S.music === false ? '關' : '開'}</button></div>`;
   h += `<h3>散步</h3><div class="row"><button class="btn" id="heroBtn">選陪我散步的菜籽仔</button><button class="btn" id="hkSetBtn">Apple 健康同步說明</button></div>`;
   h += `<h3>存檔</h3><p class="hint">資料只存在這支手機裡。偶爾備份一次，換手機或清除資料時才不會不見（明信片照片不含在備份內）。</p>
