@@ -417,7 +417,7 @@ svg.pic{filter:none!important}   /* ChatGPT 畫的圖本身就有筆觸，不再
 'use strict';
 /* ───────── 基本資料 ───────── */
 const $ = s => document.querySelector(s);
-const APP_VER = '12/2 芽仔圖修正版';
+const APP_VER = '12/3 圖鑑卡片版';
 const CREAM = '#fdf6e6';
 const INK = {red:'#e0694a', yellow:'#e2a83a', blue:'#5b8fc4', green:'#72a24e'};
 const TYPE_ORDER = ['red','yellow','blue','green'];
@@ -1114,11 +1114,36 @@ function stampSVG(sp, bg='#fbf5e8', opt={}){
   const art = unknown ? sproutArt({type:sp.type, decor:sp.decor}, '#d8c8a8', '#efe5cf') : sproutArt(sp);
   const gold = sp.rare ? `<rect x="15" y="15" width="120" height="140" rx="12" fill="none" stroke="#e2b23c" stroke-width="3" stroke-dasharray="7 4"/><path d="M122 22 l2.5 5 5.5 .8 -4 3.9 1 5.5 -5 -2.6 -5 2.6 1 -5.5 -4 -3.9 5.5 -.8z" fill="#c9a23a"/>` : '';
   const label = opt.label === false ? '' : `<text x="75" y="150" text-anchor="middle" font-size="12" font-family="LXGW WenKai TC, Kaiti TC, serif" fill="${unknown?'#b4a68a':I}">${opt.label || TYPES[sp.type].name}</text>`;
-  // 繪本小卡：圓角紙卡、類型色的蠟筆框、背後一團淡淡的水彩
+  // 繪本小卡：圓角紙卡、類型色的蠟筆框、背後一個淡淡的屬性圖案（火、米、水、葉）
   const L = unknown ? '#ece2cc' : SHADE[sp.type].l;
+  // 圖片版的芽仔在 (30,20) 116×116 的框裡，放大一點並移到卡片正中間；手繪版維持原本位置
+  const pos = artKey(sp) ? 'translate(-8.5 0) scale(.95)' : 'translate(14 6) scale(.86)';
   return `<svg${artKey(sp) ? ' class="pic"' : ''} viewBox="0 0 150 170" aria-hidden="true"><rect x="6" y="6" width="138" height="158" rx="18" fill="${CREAM}" stroke="${unknown?'#e3d3b6':I}" stroke-width="3.2"/>` +
-    `<ellipse cx="76" cy="92" rx="54" ry="46" fill="${L}" opacity=".38"/><ellipse cx="60" cy="74" rx="26" ry="18" fill="#fff" opacity=".35"/>${gold}` +
-    `<g transform="translate(14 6) scale(.86)">${art}</g>${label}</svg>`;
+    `<g transform="translate(75 76) scale(1.16) translate(-75 -76)">${cardMotif(sp.type, L)}</g>` + gold +
+    `<g transform="${pos}">${art}</g>${label}</svg>`;
+}
+/* 卡片背景的屬性圖案，置中在 (75,78) 附近 */
+function cardMotif(t, L){
+  const f = `fill="${L}" opacity=".62"`, hi = 'fill="#fff" opacity=".4"';
+  switch(t){
+    case 'red': // 火焰
+      return `<path d="M75 16 C80 34 96 42 104 58 C114 78 110 108 96 122 C88 130 80 134 75 134 C58 134 42 120 40 98 C38 80 46 66 56 56 C56 68 62 74 68 72 C64 54 66 34 75 16Z" ${f}/>` +
+        `<path d="M92 34 C96 40 100 42 100 48 C100 52 97 54 94 54 C91 54 88 52 89 47 C90 43 92 40 92 34Z" ${f}/>` +
+        `<path d="M60 112 C54 100 58 88 66 80 C66 90 72 92 74 88 C80 98 82 112 74 122 C68 122 63 118 60 112Z" ${hi}/>`;
+    case 'yellow': // 米：一粒大米粒＋旁邊兩粒小米粒
+      return `<path d="M75 18 C98 30 108 62 104 94 C100 122 86 134 75 134 C64 134 50 122 46 94 C42 62 52 30 75 18Z" ${f}/>` +
+        `<path d="M75 26 C70 50 70 90 75 124" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".45"/>` +
+        `<ellipse cx="114" cy="40" rx="7" ry="12" transform="rotate(30 114 40)" ${f}/><ellipse cx="34" cy="52" rx="6" ry="10" transform="rotate(-30 34 52)" ${f}/>` +
+        `<ellipse cx="60" cy="56" rx="7" ry="14" transform="rotate(-15 60 56)" ${hi}/>`;
+    case 'blue': // 水滴
+      return `<path d="M75 14 C88 40 110 60 110 94 C110 118 94 134 75 134 C56 134 40 118 40 94 C40 60 62 40 75 14Z" ${f}/>` +
+        `<path d="M116 30 C120 38 124 42 124 47 C124 52 120 55 116 55 C112 55 108 52 108 47 C108 42 112 38 116 30Z" ${f}/>` +
+        `<path d="M56 96 C56 78 62 66 70 56" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" opacity=".45"/>`;
+    default: // 葉子：斜斜的一大片葉，有葉脈
+      return `<path d="M34 130 C28 84 56 34 120 22 C126 78 96 128 34 130Z" ${f}/>` +
+        `<path d="M40 124 Q76 84 114 30" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".5"/>` +
+        `<path d="M62 96 L52 82 M76 80 L68 62 M90 62 L86 46 M70 92 L86 92 M84 74 L100 72 M96 56 L110 52" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".45"/>`;
+  }
 }
 function seedSVG(type, big){
   const I = INK[type];
@@ -1182,8 +1207,8 @@ function closeModal(){ $('#modalRoot').innerHTML = ''; }
 
 /* ───────── 音效（Web Audio 即時合成，不用下載音檔） ───────── */
 let AC = null;
-// 網址加 ?mute 就完全不發出聲音（開發測試用）
-const MUTE = /[?&]mute\b/.test(location.search);
+// 網址加 ?mute，或直接從電腦開檔案（file://）時，完全不發出聲音（開發測試用）
+const MUTE = /[?&]mute\b/.test(location.search) || location.protocol === 'file:';
 function sfxUnlock(){
   if(MUTE) return;
   try {
